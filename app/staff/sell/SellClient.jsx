@@ -35,6 +35,7 @@ async function call(path, opts = {}) {
 export default function SellClient({ staff, order }) {
   const isOrder = !!order;
   const [catalogue, setCatalogue] = useState(null);
+  const [families, setFamilies] = useState([]); // wholesale groups (Global Pricing)
   const [loadErr, setLoadErr] = useState("");
   // Store chosen by hand per product ({ productId: locationId }); otherwise
   // each product defaults to the best store for the quantity in the cart.
@@ -82,6 +83,7 @@ export default function SellClient({ staff, order }) {
     try {
       const d = await call("field-sales/catalogue");
       setCatalogue(d.products || []);
+      setFamilies(d.families || []);
     } catch (e) {
       if (e.message !== "Signed out") setLoadErr(e.message);
     }
@@ -137,7 +139,7 @@ export default function SellClient({ staff, order }) {
       return product ? { key: k, product, productId, packSize: packSize ?? 1, sendPackSize: packSize, packs, quoted: orderTier[k] } : null;
     })
     .filter(Boolean);
-  const totals = priceCart(cartLines, { customerTier, wholesale, discountPercent });
+  const totals = priceCart(cartLines, { customerTier, wholesale, discountPercent, families });
 
   // Units of each product in the cart, the store each comes from, shortfalls.
   const need = cartLines.reduce((acc, l) => { acc[l.productId] = (acc[l.productId] || 0) + l.packSize * l.packs; return acc; }, {});
@@ -161,7 +163,7 @@ export default function SellClient({ staff, order }) {
   }).filter(Boolean);
 
   // Saving against the retail price of the same basket (marketing line).
-  const retailTotal = priceCart(cartLines, { customerTier: null, wholesale: false }).subtotal;
+  const retailTotal = priceCart(cartLines, { customerTier: null, wholesale: false, families: [] }).subtotal;
   const vsRetail = round2(retailTotal - totals.total);
 
   const setPacks = (key, n) => setCart((c) => ({ ...c, [key]: Math.max(0, Math.min(9999, Math.floor(Number(n) || 0))) }));
@@ -399,7 +401,7 @@ export default function SellClient({ staff, order }) {
                   {sizes.map((ps) => {
                     const key = `${p.product_id}:${ps}`;
                     const packs = cart[key] || 0;
-                    const preview = priceCart([{ product: p, packSize: ps ?? 1, packs: Math.max(1, packs) }], { customerTier, wholesale }).lines[0];
+                    const preview = priceCart([{ product: p, packSize: ps ?? 1, packs: Math.max(1, packs) }], { customerTier, wholesale, families }).lines[0];
                     const sv = packSavings(p, ps ?? 1);
                     return (
                       <div className="pos-size" key={key}>

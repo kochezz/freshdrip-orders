@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
-import { BUSINESS_TYPES, FAMILIES, PICKUP_POINTS } from "@/lib/config";
+import { BUSINESS_TYPES, PICKUP_POINTS } from "@/lib/config";
+import { loadFamilies } from "@/lib/catalogue";
 import InstallApp from "./InstallApp";
 import SignIn from "./SignIn";
 
@@ -8,6 +9,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Home() {
   if (await getSession()) redirect("/shop");
+  const families = await loadFamilies();
   return (
     <main className="gate">
       <section className="gate-hero">
@@ -20,7 +22,7 @@ export default async function Home() {
         <p className="lede">Any quantity for homes and offices, wholesale prices for shops, distributors and sites. Purified drinking water from a borehole source in Chingola, treated by reverse osmosis, UV and ozone.</p>
         <img className="bottles" src="/products/fd-500ml-regular.webp" alt="" />
         <div className="gate-facts">
-          <div><b>{FAMILIES.bottled.threshold}</b><span>Cases for wholesale</span></div>
+          <div><b>{families.bottled?.threshold ?? "—"}</b><span>Cases for wholesale</span></div>
           <div><b>RO·UV·O₃</b><span>Triple treated</span></div>
           <div><b>ZCSA</b><span>Authorised for supply</span></div>
         </div>
@@ -28,7 +30,7 @@ export default async function Home() {
       <section className="gate-panel">
         <div className="gate-stack">
           <SignIn
-            families={Object.values(FAMILIES)}
+            families={Object.values(families)}
             pickupPoints={Object.values(PICKUP_POINTS).map((p) => ({ label: p.label }))}
             businessTypes={BUSINESS_TYPES}
           />
