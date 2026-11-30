@@ -20,21 +20,22 @@ const r2 = (n) => (n == null ? "" : Math.round(Number(n) * 100) / 100);
 export async function GET(req) {
   const url = new URL(req.url);
   const type = url.searchParams.get("type");
-  const days = periodFor(url.searchParams.get("days")).days;
+  const period = periodFor(url.searchParams.get("period") || url.searchParams.get("days"));
+  const span = period.today ? "today" : `${period.days}d`;
   const stamp = new Date().toISOString().slice(0, 10);
   let name, csv;
 
   if (type === "sales") {
-    const rows = await loadSalesLines(days);
-    name = `freshdrip-sales-${days}d-${stamp}.csv`;
+    const rows = await loadSalesLines(period);
+    name = `freshdrip-sales-${span}-${stamp}.csv`;
     csv = toCsv(
       ["Date", "Channel", "Receipt / order", "Customer", "SKU", "Product", "Units", "Packs", "Revenue (ZMW)"],
-      rows.map((r) => [new Date(r.at).toISOString().slice(0, 16).replace("T", " "), r.channel, r.doc_no, r.customer, r.sku, r.product_name, r2(r.units), r2(r.packs), r2(r.zmw)])
+      rows.map((r) => [new Date(new Date(r.at).getTime() + 2 * 3600e3).toISOString().slice(0, 16).replace("T", " "), r.channel, r.doc_no, r.customer, r.sku, r.product_name, r2(r.units), r2(r.packs), r2(r.zmw)])
     );
   } else if (type === "products") {
-    const d = await loadDashboard(days);
+    const d = await loadDashboard(period);
     const total = d.skus.reduce((s, x) => s + x.zmw, 0);
-    name = `freshdrip-products-${days}d-${stamp}.csv`;
+    name = `freshdrip-products-${span}-${stamp}.csv`;
     csv = toCsv(
       ["SKU", "Product", "Revenue (ZMW)", "Share of revenue %", "Units", "Packs", "Sales", "Customers", "Previous period revenue (ZMW)"],
       d.skus.map((s) => [s.sku, s.name, r2(s.zmw), total ? r2((s.zmw / total) * 100) : "", r2(s.units), r2(s.packs), s.orders, s.customers, r2(s.prev)])
