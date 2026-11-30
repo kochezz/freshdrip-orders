@@ -58,6 +58,19 @@ export default function SellClient({ staff, order }) {
 
   // payment
   const [pay, setPay] = useState({ method: "cash", tendered: "", cash: "", mobile: "", card: "" });
+  // Delivery note (issued with every phone sale): does the customer take the
+  // goods now, or do we deliver? Portal orders here are always deliveries.
+  const [handover, setHandover] = useState(order ? "delivery" : "collected");
+  const [dl, setDl] = useState({
+    delivery_address: order ? [order.delivery_address, order.delivery_town].filter(Boolean).join(", ") : "",
+    site_contact: order?.contact_name || "",
+    site_phone: order?.phone || "",
+    customer_po: order?.po_number || "",
+    vehicle_reg: "",
+    driver_name: "",
+    notes: "",
+  });
+  const setD = (k) => (e) => setDl((x) => ({ ...x, [k]: e.target.value }));
 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -222,6 +235,7 @@ export default function SellClient({ staff, order }) {
     const m = pay.method;
     if (m === "cash" && pay.tendered !== "" && Number(pay.tendered) + 0.005 < total) return setErr(`Cash received is less than ${K(total)}.`);
     if (m === "mixed" && round2(Number(pay.cash || 0) + Number(pay.mobile || 0) + Number(pay.card || 0)) + 0.01 < total) return setErr("The split doesn't cover the total.");
+    if (handover === "delivery" && !dl.delivery_address.trim()) return setErr("Enter where we're delivering to (delivery note), or choose \"Customer takes it now\".");
 
     const orderCustomerActive = custMode === "order" && order.customer_status === "ACTIVE";
     const body = {
@@ -240,6 +254,10 @@ export default function SellClient({ staff, order }) {
       mobile_amount_zmw: m === "mixed" ? Number(pay.mobile || 0) : undefined,
       card_amount_zmw: m === "mixed" ? Number(pay.card || 0) : undefined,
       notes: `Phone POS · ${staff.name}`,
+      handover,
+      delivery: handover === "delivery"
+        ? Object.fromEntries(Object.entries(dl).map(([k, v]) => [k, String(v).trim() || undefined]))
+        : { received_by: customerName(), site_phone: custMode === "walkin" ? walkin.phone.trim() || undefined : undefined },
     };
     setBusy(true);
     try {
@@ -333,7 +351,7 @@ export default function SellClient({ staff, order }) {
           <h2>Sale type</h2>
           <label className="check">
             <input type="checkbox" checked={wholesale} disabled={isOrder} onChange={(e) => setWholesale(e.target.checked)} />
-            Wholesale: wholesale prices and a delivery note for signing
+            Wholesale prices
           </label>
           {wholesale && !isOrder && (
             <label className="field">
@@ -456,6 +474,32 @@ export default function SellClient({ staff, order }) {
         </section>
 
         <section className="panel">
+          <h2>Handover &amp; delivery note</h2>
+          <div className="chips">
+            {!isOrder && <button type="button" className={handover === "collected" ? "pal" : ""} onClick={() => setHandover("collected")}>Customer takes it now</button>}
+            <button type="button" className={handover === "delivery" ? "pal" : ""} onClick={() => setHandover("delivery")}>We deliver</button>
+          </div>
+          <p className="muted" style={{ fontSize: ".82rem", margin: "6px 0 0" }}>
+            {handover === "collected"
+              ? "A delivery note is issued with the sale and closed as handed over to the customer."
+              : "A delivery note is issued with the sale. Print it, deliver, and confirm delivery (who received it) under Delivery notes."}
+          </p>
+          {handover === "delivery" && (
+            <>
+              <label className="field"><span>Deliver to (address)</span><input value={dl.delivery_address} onChange={setD("delivery_address")} placeholder="Plot, street, town" /></label>
+              <div className="grid2">
+                <label className="field"><span>Site contact</span><input value={dl.site_contact} onChange={setD("site_contact")} /></label>
+                <label className="field"><span>Contact phone</span><input inputMode="tel" value={dl.site_phone} onChange={setD("site_phone")} /></label>
+                <label className="field"><span>Customer PO <i>(optional)</i></span><input value={dl.customer_po} onChange={setD("customer_po")} /></label>
+                <label className="field"><span>Vehicle reg <i>(optional)</i></span><input value={dl.vehicle_reg} onChange={setD("vehicle_reg")} placeholder="e.g. BAF 1234" /></label>
+                <label className="field"><span>Driver <i>(optional)</i></span><input value={dl.driver_name} onChange={setD("driver_name")} /></label>
+                <label className="field"><span>Notes <i>(optional)</i></span><input value={dl.notes} onChange={setD("notes")} /></label>
+              </div>
+            </>
+          )}
+        </section>
+
+        <section className="panel">
           <h2>Payment</h2>
           <div className="chips">
             {[["cash", "Cash"], ["mobile", "Mobile money"], ["card", "Card"], ["mixed", "Split"]].map(([k, label]) => (
@@ -488,7 +532,9 @@ export default function SellClient({ staff, order }) {
 }
 
 function AfterSale({ sale, order, wholesale, walkin, cust, custMode }) {
-  const [dn, setDn] = useState(null);
+  // The delivery note comes with the sale (issued by the ERP in the same
+  // transaction). Older sales / reloads: fetch it, or issue one here.
+  const [dn, setDn] = useState(sale.dn_id ? { dn_id: sale.dn_id, dn_number: sale.dn_number, status: sale.dn_status, handover: sale.dn_handover } : null);
   const [f, setF] = useState({
     delivery_address: order ? [order.delivery_address, order.delivery_town].filter(Boolean).join(", ") : "",
     site_contact: order?.contact_name || (custMode === "walkin" ? walkin.name : ""),
@@ -498,9 +544,12 @@ function AfterSale({ sale, order, wholesale, walkin, cust, custMode }) {
     driver_name: "",
     notes: "",
   });
+  const [handover, setHandover] = useState(order ? "delivery" : "collected");
+  const [received, setReceived] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [orderMsg, setOrderMsg] = useState("");
+  const name = order?.trading_name || cust?.trading_name || walkin?.name || "Walk-in";
 
   // A portal order already linked to a note (e.g. page reloaded) – fetch it.
   useEffect(() => {
@@ -509,29 +558,49 @@ function AfterSale({ sale, order, wholesale, walkin, cust, custMode }) {
     }
   }, [order, dn]);
 
-  async function markDispatched() {
-    if (!order) return;
-    try {
-      const r = await fetch(`/api/staff/orders/${order.order_id}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: "dispatched", deliveryFee: order.delivery_fee_zmw ?? "", note: "", notify: true }),
-      });
-      const d = await r.json().catch(() => ({}));
-      setOrderMsg(r.ok ? (d.emailed ? "Order marked on the way; customer emailed." : "Order marked on the way.") : d.error || "Couldn't update the order status.");
-    } catch {
-      setOrderMsg("Couldn't update the order status: do it on the order page.");
-    }
-  }
+  // Portal delivery order: once the note exists, the order is on its way.
+  const [dispatched, setDispatched] = useState(false);
+  useEffect(() => {
+    if (!order || !dn || dispatched || dn.status === "delivered") return;
+    setDispatched(true);
+    (async () => {
+      try {
+        const r = await fetch(`/api/staff/orders/${order.order_id}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: "dispatched", deliveryFee: order.delivery_fee_zmw ?? "", note: "", notify: true }),
+        });
+        const d = await r.json().catch(() => ({}));
+        setOrderMsg(r.ok ? (d.emailed ? "Order marked on the way; customer emailed." : "Order marked on the way.") : d.error || "Couldn't update the order status.");
+      } catch {
+        setOrderMsg("Couldn't update the order status: do it on the order page.");
+      }
+    })();
+  }, [order, dn, dispatched]);
 
   async function issue(e) {
     e.preventDefault();
     setErr("");
+    if (handover === "delivery" && !f.delivery_address.trim()) return setErr("Enter the delivery address.");
     setBusy(true);
     try {
-      const d = await call("field-sales/delivery-notes", { method: "POST", body: { transaction_id: sale.transaction_id, ...f } });
+      const d = await call("field-sales/delivery-notes", { method: "POST", body: { transaction_id: sale.transaction_id, handover, ...f, received_by: handover === "collected" ? name : undefined } });
       setDn(d.delivery_note);
-      await markDispatched();
+    } catch (e2) {
+      setErr(e2.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function delivered(e) {
+    e.preventDefault();
+    setErr("");
+    if (!received.trim()) return setErr("Who received the goods?");
+    setBusy(true);
+    try {
+      const d = await call(`field-sales/delivery-notes/${dn.dn_id}/deliver`, { method: "POST", body: { received_by: received.trim() } });
+      setDn(d.delivery_note);
     } catch (e2) {
       setErr(e2.message);
     } finally {
@@ -540,7 +609,6 @@ function AfterSale({ sale, order, wholesale, walkin, cust, custMode }) {
   }
 
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
-  const name = order?.trading_name || cust?.trading_name || walkin?.name || "Walk-in";
 
   return (
     <div style={{ maxWidth: 620, margin: "18px auto" }}>
@@ -551,33 +619,52 @@ function AfterSale({ sale, order, wholesale, walkin, cust, custMode }) {
         <p className="muted" style={{ fontSize: ".85rem" }}>Stock is out of the ERP and the sale is in Sales Analytics under your name.</p>
       </section>
 
-      {wholesale && (
-        <section className="panel" style={{ marginTop: 14 }}>
-          <h2>Delivery note</h2>
-          {dn ? (
-            <>
-              <p style={{ marginTop: 0 }}><b>{dn.dn_number}</b> issued. Print it and have the customer sign on delivery.</p>
-              <a className="btn block" href={`${ERP}/field-sales/delivery-notes/${dn.dn_id}/pdf`} target="_blank" rel="noopener">Open / print {dn.dn_number}</a>
-              <p className="muted" style={{ fontSize: ".82rem" }}>Write the batch / lot numbers from the bottle necks on the printed note at dispatch.</p>
-              {orderMsg && <p className="okmsg">{orderMsg}</p>}
-            </>
-          ) : (
-            <form onSubmit={issue} noValidate>
-              <label className="field"><span>Deliver to (address)</span><input value={f.delivery_address} onChange={set("delivery_address")} placeholder="Plot, street, town" /></label>
-              <div className="grid2">
-                <label className="field"><span>Site contact</span><input value={f.site_contact} onChange={set("site_contact")} /></label>
-                <label className="field"><span>Contact phone</span><input inputMode="tel" value={f.site_phone} onChange={set("site_phone")} /></label>
-                <label className="field"><span>Customer PO <i>(optional)</i></span><input value={f.customer_po} onChange={set("customer_po")} /></label>
-                <label className="field"><span>Vehicle reg</span><input value={f.vehicle_reg} onChange={set("vehicle_reg")} placeholder="e.g. BAF 1234" /></label>
-                <label className="field"><span>Driver</span><input value={f.driver_name} onChange={set("driver_name")} /></label>
-              </div>
-              <label className="field"><span>Notes <i>(optional)</i></span><input value={f.notes} onChange={set("notes")} /></label>
-              {err && <p className="form-err">{err}</p>}
-              <button className="btn block" disabled={busy}>{busy ? "Issuing…" : "Issue delivery note"}</button>
-            </form>
-          )}
-        </section>
-      )}
+      <section className="panel" style={{ marginTop: 14 }}>
+        <h2>Delivery note</h2>
+        {dn ? (
+          <>
+            <p style={{ marginTop: 0 }}>
+              <b>{dn.dn_number}</b>{" "}
+              {dn.status === "delivered"
+                ? <span className="pill delivered">{dn.handover === "collected" ? "Handed over" : "Delivered"}</span>
+                : <span className="pill new">To deliver</span>}
+            </p>
+            <a className="btn block" href={`${ERP}/field-sales/delivery-notes/${dn.dn_id}/pdf`} target="_blank" rel="noopener">Open / print {dn.dn_number}</a>
+            {dn.status !== "delivered" ? (
+              <form onSubmit={delivered} noValidate style={{ marginTop: 12 }}>
+                <p className="muted" style={{ fontSize: ".85rem", marginTop: 0 }}>Print it, deliver, and have the customer sign. Then confirm delivery here, or later under Delivery notes.</p>
+                <label className="field"><span>Received by</span><input value={received} onChange={(e) => setReceived(e.target.value)} placeholder="Name of the person who signed" /></label>
+                {err && <p className="form-err">{err}</p>}
+                <button className="btn block ghost" disabled={busy}>{busy ? "Saving…" : "Confirm delivered"}</button>
+              </form>
+            ) : (
+              <p className="muted" style={{ fontSize: ".82rem" }}>Completed. Print a copy if the customer wants one.</p>
+            )}
+            {orderMsg && <p className="okmsg">{orderMsg}</p>}
+          </>
+        ) : (
+          <form onSubmit={issue} noValidate>
+            <div className="chips">
+              {!order && <button type="button" className={handover === "collected" ? "pal" : ""} onClick={() => setHandover("collected")}>Customer took it</button>}
+              <button type="button" className={handover === "delivery" ? "pal" : ""} onClick={() => setHandover("delivery")}>We deliver</button>
+            </div>
+            {handover === "delivery" && (
+              <>
+                <label className="field"><span>Deliver to (address)</span><input value={f.delivery_address} onChange={set("delivery_address")} placeholder="Plot, street, town" /></label>
+                <div className="grid2">
+                  <label className="field"><span>Site contact</span><input value={f.site_contact} onChange={set("site_contact")} /></label>
+                  <label className="field"><span>Contact phone</span><input inputMode="tel" value={f.site_phone} onChange={set("site_phone")} /></label>
+                  <label className="field"><span>Customer PO <i>(optional)</i></span><input value={f.customer_po} onChange={set("customer_po")} /></label>
+                  <label className="field"><span>Vehicle reg</span><input value={f.vehicle_reg} onChange={set("vehicle_reg")} placeholder="e.g. BAF 1234" /></label>
+                  <label className="field"><span>Driver</span><input value={f.driver_name} onChange={set("driver_name")} /></label>
+                </div>
+              </>
+            )}
+            {err && <p className="form-err">{err}</p>}
+            <button className="btn block" disabled={busy}>{busy ? "Issuing…" : "Issue delivery note"}</button>
+          </form>
+        )}
+      </section>
 
       <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
         <a className="btn ghost" href="/staff/sell">New sale</a>
