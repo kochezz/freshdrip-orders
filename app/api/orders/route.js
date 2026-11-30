@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
-import { loadCatalogue } from "@/lib/catalogue";
+import { loadPricing } from "@/lib/catalogue";
 import { PICKUP_POINTS } from "@/lib/config";
 import { sql } from "@/lib/db";
 import { sendOrderAlert, sendOrderReceipt, sendPaymentAlert } from "@/lib/email";
@@ -17,8 +17,10 @@ export async function POST(req) {
   if (!session) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
 
   const body = await req.json().catch(() => ({}));
-  const catalogue = await loadCatalogue();
-  const basket = priceBasket(catalogue, body.lines);
+  // Priced on the server from Global Pricing; this quote is what the
+  // customer is charged at collection or delivery.
+  const { catalogue, families } = await loadPricing();
+  const basket = priceBasket(catalogue, body.lines, families);
 
   const fulfilment = body.fulfilment === "delivery" ? "delivery" : "collect";
   const pickupPoint = fulfilment === "collect" ? String(body.pickupPoint || "") : null;

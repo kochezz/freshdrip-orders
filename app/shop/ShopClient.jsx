@@ -8,7 +8,7 @@ const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000
 const num = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
 // Retail for any quantity; wholesale switches on per product family once the
-// basket reaches its threshold (lib/config.js FAMILIES). Prices shown here are
+// basket reaches its threshold (Global Pricing: pricing_families). Prices shown here are
 // a preview: the server re-prices every order the same way.
 export default function ShopClient({ accountId, catalogue, families, pickupPoints, mobileMoney, pickupRule, isRetailAccount, defaultAddress, defaultTown, initialBasket, reorderNo }) {
   const storeKey = `fd-basket-v2-${accountId}`;
@@ -51,7 +51,7 @@ export default function ShopClient({ accountId, catalogue, families, pickupPoint
     });
   const add = (key, n) => setPacks(key, (qty[key] || 0) + n);
 
-  const basket = useMemo(() => priceBasket(catalogue, Object.entries(qty).map(([key, packs]) => ({ key, packs }))), [catalogue, qty]);
+  const basket = useMemo(() => priceBasket(catalogue, Object.entries(qty).map(([key, packs]) => ({ key, packs })), families), [catalogue, qty, families]);
   const byKey = useMemo(() => Object.fromEntries(basket.lines.map((l) => [l.key, l])), [basket]);
   const imageBySku = useMemo(() => Object.fromEntries(catalogue.map((c) => [c.sku, c.image])), [catalogue]);
   const nameBySku = useMemo(() => Object.fromEntries(catalogue.map((c) => [c.sku, c.name])), [catalogue]);

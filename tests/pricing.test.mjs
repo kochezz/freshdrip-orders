@@ -1,6 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildCatalogue, priceBasket } from "../lib/pricing.js";
+import { buildCatalogue as build, buildFamilies, priceBasket as price } from "../lib/pricing.js";
+import { PACK_ROWS, FAMILY_ROWS, FAMILY } from "./fixtures/pricing-seed.mjs";
+const FAMS = buildFamilies(FAMILY_ROWS);
+const buildCatalogue = (rows) => build(rows.map((r) => ({ ...r, pricing_family: FAMILY[r.sku] })), PACK_ROWS);
+const priceBasket = (c, lines) => price(c, lines, FAMS);
 import { nationalNumber, normalisePhone, displayPhone, validPin } from "../lib/phone.js";
 
 const erp = [
@@ -109,4 +113,18 @@ test("tiers by packs", () => {
   assert.equal(tierFor(150).key, "gold");
   assert.equal(tierFor(150).toNext, 250);
   assert.equal(tierFor(1000).next, null);
+});
+
+test("Global Pricing changes flow to the portal (pack price, uplift, threshold, pack off)", () => {
+  const rows = erp.map((r) => ({ ...r, pricing_family: FAMILY[r.sku] }));
+  const packs = PACK_ROWS.map((r) => (r.product_id === "p1" && r.pack_size === 24 ? { ...r, retail_pack_price_zmw: 365 } : r.product_id === "p3" && r.pack_size === 12 ? { ...r, is_active: false } : r));
+  const c = build(rows, packs);
+  assert.equal(c[0].sizes[0].retailPackPrice, 365);
+  assert.deepEqual(c[2].sizes.map((s) => s.perPack), [24]); // 750ml 12-pack switched off
+  const fams = buildFamilies(FAMILY_ROWS.map((f) => (f.family_key === "bottled" ? { ...f, threshold: 10 } : f)));
+  const r = price(c, [{ key: "FD-500ML-REGULAR:24", packs: 10 }], fams);
+  assert.equal(r.lines[0].tier, "wholesale");
+  assert.equal(r.lines[0].packPrice, 114.96);
+  // singles are never offered on the portal
+  assert.ok(!c[1].sizes.some((s) => s.perPack === 1));
 });
