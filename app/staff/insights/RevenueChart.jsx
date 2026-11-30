@@ -29,6 +29,7 @@ export default function RevenueChart({ data, bucket }) {
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => f * max);
   const fmtLabel = (d) => {
     const dt = new Date(d);
+    if (bucket === "hour") return dt.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lusaka" });
     if (bucket === "month") return dt.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
     return dt.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
   };
