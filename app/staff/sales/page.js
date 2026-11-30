@@ -47,7 +47,7 @@ export default async function Sales({ searchParams }) {
               st.customer_phone, u.full_name AS sold_by,
               ROUND(${ZMW}, 2) AS total_zmw,
               ROUND(COALESCE(NULLIF(st.order_discount_amount_zmw, 0), 0), 2) AS discount_zmw,
-              dn.dn_id, dn.dn_number, po.order_no,
+              dn.dn_id, dn.dn_number, dn.status AS dn_status, dn.handover AS dn_handover, po.order_no, po.fulfilment, po.pickup_code,
               (SELECT json_agg(json_build_object('name', p.product_name, 'qty', l.quantity, 'packs', l.packs, 'size', l.pack_size, 'store', wl.location_code) ORDER BY l.line_id)
                  FROM sales_transaction_lines l
                  JOIN products p ON p.product_id = l.product_id
@@ -130,9 +130,18 @@ export default async function Sales({ searchParams }) {
                       {Number(r.discount_zmw) > 0 && <div className="muted">−{kwacha(r.discount_zmw)} discount</div>}
                     </td>
                     <td>
-                      {r.dn_id
-                        ? <a href={`/api/staff/erp/field-sales/delivery-notes/${r.dn_id}/pdf`} target="_blank" rel="noopener">{r.dn_number}</a>
-                        : r.sale_type === "wholesale" ? <span className="muted">Not issued</span> : <span className="muted">—</span>}
+                      {r.dn_id ? (
+                        <>
+                          <a href={`/api/staff/erp/field-sales/delivery-notes/${r.dn_id}/pdf`} target="_blank" rel="noopener">{r.dn_number}</a>
+                          <div className="muted" style={{ fontSize: ".78rem" }}>
+                            {r.dn_status === "delivered" ? (r.dn_handover === "collected" ? "Handed over" : "Delivered") : <a href="/staff/notes">To deliver</a>}
+                          </div>
+                        </>
+                      ) : r.pickup_code ? (
+                        <span className="muted">QR pickup</span>
+                      ) : String(r.status || "").trim() === "completed" ? (
+                        <a href={`/staff/notes/issue?sale=${r.transaction_id}`}>Issue</a>
+                      ) : <span className="muted">—</span>}
                     </td>
                   </tr>
                 ))}

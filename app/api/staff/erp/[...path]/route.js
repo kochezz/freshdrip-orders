@@ -26,6 +26,7 @@ const ALLOW = {
     "field-sales/discount-approvals",
     `field-sales/discount-approvals/${ID}/decide`,
     "field-sales/delivery-notes",
+    `field-sales/delivery-notes/${ID}/deliver`,
     `field-sales/portal-orders/${ID}/reserve`,
     `field-sales/portal-orders/${ID}/release`,
     "sales/transactions",
