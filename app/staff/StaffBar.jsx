@@ -1,5 +1,5 @@
 import { getStaff } from "@/lib/erp";
-import { APPROVER_ROLES, SELLER_ROLES } from "@/lib/staff-token";
+import { APPROVER_ROLES, PROSPECT_ROLES, SELLER_ROLES } from "@/lib/staff-token";
 import SignOutStaff from "./SignOutStaff";
 
 // Shared header for every staff page: who is signed in (their ERP account)
@@ -9,6 +9,7 @@ export default async function StaffBar({ current }) {
   const role = staff?.role || "";
   const tabs = role === "counter" ? [{ key: "pickup", href: "/staff/pickup", label: "Pickups" }] : [
     SELLER_ROLES.includes(role) && { key: "sell", href: "/staff/sell", label: "Sell" },
+    PROSPECT_ROLES.includes(role) && { key: "prospects", href: "/staff/prospects", label: "Prospects" },
     { key: "pickup", href: "/staff/pickup", label: "Pickups" },
     { key: "orders", href: "/staff", label: "Orders" },
     { key: "sales", href: "/staff/sales", label: "Sales" },
