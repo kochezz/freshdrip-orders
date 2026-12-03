@@ -1,8 +1,9 @@
 "use client";
 import { useState } from "react";
+import { customerRefProblem, refLabel } from "@/lib/momo-ref";
 
-// The customer adds the Airtel Money transaction ID after paying, so the
-// counter can check the payment before handing over.
+// The customer adds the Airtel Money transaction ID after paying (the whole
+// ID or just its last 4 characters), so the counter can check the payment.
 export default function MomoReference({ orderNo, current }) {
   const [ref, setRef] = useState(current || "");
   const [saved, setSaved] = useState(current || "");
@@ -12,7 +13,8 @@ export default function MomoReference({ orderNo, current }) {
   async function save(e) {
     e.preventDefault();
     setErr("");
-    if (ref.trim().length < 4) return setErr("Enter the transaction ID from the Airtel Money SMS.");
+    const problem = customerRefProblem(ref);
+    if (problem) return setErr(problem);
     setBusy(true);
     try {
       const r = await fetch(`/api/orders/${encodeURIComponent(orderNo)}/payment`, {
@@ -33,8 +35,8 @@ export default function MomoReference({ orderNo, current }) {
   return (
     <form onSubmit={save} noValidate>
       <label className="field">
-        <span>Transaction ID {saved ? <i>(saved: {saved})</i> : <i>(after you pay)</i>}</span>
-        <input value={ref} onChange={(e) => setRef(e.target.value)} maxLength={40} placeholder="From the Airtel Money SMS" />
+        <span>Transaction ID: the last 4 characters are enough {saved ? <i>(saved: {refLabel(saved)})</i> : <i>(after you pay)</i>}</span>
+        <input value={ref} onChange={(e) => setRef(e.target.value)} maxLength={40} placeholder="e.g. 4821, from the Airtel Money SMS" autoCapitalize="characters" />
       </label>
       {err && <p className="form-err">{err}</p>}
       <button className="btn small" disabled={busy || ref.trim() === saved}>{busy ? "Saving…" : saved ? "Update" : "I've paid: save the ID"}</button>

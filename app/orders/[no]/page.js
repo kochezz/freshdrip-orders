@@ -5,6 +5,7 @@ import { getSession } from "@/lib/auth";
 import { MOBILE_MONEY, PICKUP_HOURS, PICKUP_POINTS, PICKUP_RULE, statusInfo, statusInfoFor, statusesFor } from "@/lib/config";
 import { formatPickupCode, pickupUrl } from "@/lib/pickup";
 import MomoReference from "./MomoReference";
+import { refLabel } from "@/lib/momo-ref";
 import { sql } from "@/lib/db";
 import { kwacha } from "@/lib/pricing";
 import Footer from "../../Footer";
@@ -96,7 +97,7 @@ export default async function OrderDetail({ params }) {
                       ? <>Pay and collect by <b>{fmt(order.collect_by)}</b>. If it isn't paid and collected by then, the order is cancelled automatically and the stock goes back on sale.</>
                       : <>{PICKUP_RULE}</>}
                   </span>
-                  {order.momo_reference && <span>You reported {MOBILE_MONEY.provider} transaction <b>{order.momo_reference}</b>. We'll mark the order paid once we've checked it.</span>}
+                  {order.momo_reference && <span>You reported {MOBILE_MONEY.provider} transaction <b>{refLabel(order.momo_reference)}</b>. We'll mark the order paid once we've checked it.</span>}
                 </div>
               )
             )}
@@ -150,7 +151,7 @@ export default async function OrderDetail({ params }) {
                 <dt>Placed</dt><dd>{fmt(order.created_at)}</dd>
                 <dt>{order.fulfilment === "collect" ? "Collection" : "Deliver to"}</dt>
                 <dd>{order.fulfilment === "collect" ? (pp ? `${pp.label}, ${pp.address}` : "Factory, Kitwe Road, Chingola") : [order.delivery_address, order.delivery_town].filter(Boolean).join(", ")}</dd>
-                {order.fulfilment === "collect" && (<><dt>Payment</dt><dd>{order.payment_method === "mobile_money" ? `${MOBILE_MONEY.provider}${order.momo_reference ? ` · ref ${order.momo_reference}` : ""}` : "When you collect"}</dd></>)}
+                {order.fulfilment === "collect" && (<><dt>Payment</dt><dd>{order.payment_method === "mobile_money" ? `${MOBILE_MONEY.provider}${order.momo_reference ? ` · ref ${refLabel(order.momo_reference)}` : ""}` : "When you collect"}</dd></>)}
                 {order.collect_by && !sale && !cancelled && (<><dt>Collect by</dt><dd>{fmt(order.collect_by)}</dd></>)}
                 {sale && (<><dt>Receipt</dt><dd><a href={`/orders/${encodeURIComponent(order.order_no)}/receipt`} target="_blank" rel="noopener">{sale.receipt_number}</a></dd></>)}
                 {order.picked_up_at && (<><dt>Collected</dt><dd>{fmt(order.picked_up_at)}</dd></>)}

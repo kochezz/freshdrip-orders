@@ -4,6 +4,7 @@ import { formatPickupCode } from "@/lib/pickup";
 import { sql } from "@/lib/db";
 import { displayPhone } from "@/lib/phone";
 import { kwacha } from "@/lib/pricing";
+import { refLabel } from "@/lib/momo-ref";
 import StaffBar from "../StaffBar";
 import StaffOrderForm from "./StaffOrderForm";
 
@@ -98,7 +99,7 @@ export default async function StaffOrder({ params }) {
                 <dt>Login</dt><dd>{order.account_source === "claimed" ? "Claimed an existing ERP customer by phone. Verify if unsure." : "Registered on the portal"}</dd>
                 <dt>{order.fulfilment === "collect" ? "Collection" : "Deliver to"}</dt>
                 <dd>{order.fulfilment === "collect" ? (PICKUP_POINTS[order.pickup_point] ? `${PICKUP_POINTS[order.pickup_point].label}, ${PICKUP_POINTS[order.pickup_point].address}` : "Factory, Kitwe Road") : [order.delivery_address, order.delivery_town].filter(Boolean).join(", ")}</dd>
-                {order.fulfilment === "collect" && (<><dt>Payment</dt><dd>{order.payment_method === "mobile_money" ? `${MOBILE_MONEY.provider}${order.momo_reference ? `, ref ${order.momo_reference}` : ", no ref yet"}` : "At pickup"}</dd></>)}
+                {order.fulfilment === "collect" && (<><dt>Payment</dt><dd>{order.payment_method === "mobile_money" ? `${MOBILE_MONEY.provider}${order.momo_reference ? `, ref ${refLabel(order.momo_reference)}` : ", no ref yet"}` : "At pickup"}</dd></>)}
                 {order.preferred_date && (<><dt>Needed by</dt><dd>{new Date(order.preferred_date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</dd></>)}
                 {order.po_number && (<><dt>PO number</dt><dd>{order.po_number}</dd></>)}
                 {order.notes && (<><dt>Customer notes</dt><dd>{order.notes}</dd></>)}

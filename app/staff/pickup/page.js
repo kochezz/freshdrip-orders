@@ -1,4 +1,5 @@
 import { PICKUP_POINTS, statusInfoFor } from "@/lib/config";
+import { refLabel } from "@/lib/momo-ref";
 import { sql } from "@/lib/db";
 import { formatPickupCode } from "@/lib/pickup";
 import { storesForPoint } from "@/lib/pickup-server";
@@ -83,7 +84,7 @@ export default async function Pickups({ searchParams }) {
                   </div>
                   <div className="muted" style={{ fontSize: ".84rem", marginTop: 6 }}>
                     {o.total_packs} packs · <b style={{ color: "inherit" }}>{kwacha(o.subtotal_zmw)}</b> · {o.pricing === "retail" ? "retail" : o.pricing === "mixed" ? "wholesale + retail" : "wholesale"} ·{" "}
-                    {o.payment_method === "mobile_money" ? `Airtel Money${o.momo_reference ? ` ref ${o.momo_reference}` : ", no ref yet"}` : "pay at pickup"}
+                    {o.payment_method === "mobile_money" ? `Airtel Money${o.momo_reference ? ` ref ${refLabel(o.momo_reference)}` : ", no ref yet"}` : "pay at pickup"}
                     {" · "}{showDone ? `collected ${fmt(o.picked_up_at)}` : o.held ? "stock held" : "not held yet"}
                     {o.preferred_date && !showDone ? ` · wanted ${new Date(o.preferred_date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : ""}
                   </div>
