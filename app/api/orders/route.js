@@ -7,6 +7,7 @@ import { sql } from "@/lib/db";
 import { sendOrderAlert, sendOrderReceipt, sendPaymentAlert } from "@/lib/email";
 import { newPickupCode } from "@/lib/pickup";
 import { priceBasket } from "@/lib/pricing";
+import { customerRefProblem, normRef, refLabel } from "@/lib/momo-ref";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,8 @@ export async function POST(req) {
   const fulfilment = body.fulfilment === "delivery" ? "delivery" : "collect";
   const pickupPoint = fulfilment === "collect" ? String(body.pickupPoint || "") : null;
   const paymentMethod = fulfilment === "delivery" ? "on_delivery" : body.paymentMethod === "mobile_money" ? "mobile_money" : "on_pickup";
-  const momoRef = paymentMethod === "mobile_money" ? clean(body.momoReference, 40) : "";
+  const momoRef = paymentMethod === "mobile_money" ? normRef(body.momoReference) : "";
+  if (momoRef && customerRefProblem(momoRef)) return NextResponse.json({ error: customerRefProblem(momoRef) }, { status: 422 });
   const address = clean(body.deliveryAddress, 300);
   const town = clean(body.deliveryTown, 80);
   const po = clean(body.poNumber, 60);
@@ -95,7 +97,7 @@ export async function POST(req) {
              ${basket.lines.map((l) => l.retailPackPrice)}::numeric[])
            RETURNING *`,
         db`INSERT INTO portal_order_events (order_id, status, note, actor)
-           VALUES (${orderId}, 'submitted', ${momoRef ? `Customer reported ${"Airtel Money"} payment, transaction ID ${momoRef}` : null}, ${`customer: ${session.contact_name}`})`,
+           VALUES (${orderId}, 'submitted', ${momoRef ? `Customer reported ${"Airtel Money"} payment, transaction ID ${refLabel(momoRef)}` : null}, ${`customer: ${session.contact_name}`})`,
       ]);
       order = { ...results[0][0], lines: results[1] };
     } catch (e) {
