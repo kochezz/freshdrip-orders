@@ -1,5 +1,6 @@
 import "./globals.css";
 import RegisterSW from "./RegisterSW";
+import NetworkNotice from "./NetworkNotice";
 
 export const metadata = {
   title: "freshDrip Wholesale · Order online",
@@ -34,6 +35,7 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body>
+        <NetworkNotice />
         {children}
         <RegisterSW />
       </body>

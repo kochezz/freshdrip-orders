@@ -19,11 +19,16 @@
   <main>
     <img src="/freshdrip-logo.png" alt="freshDrip" width="120" height="94">
     <h1 id="t">We can't reach freshDRIP</h1>
-    <p id="m">Your phone is online, but this connection isn't getting through to us. Some mobile networks have trouble reaching the app right now: please try Wi-Fi or another network. Your basket is saved on this phone. To order by phone, call <a href="tel:+260571403871">0571 403 871</a>.</p>
+    <p id="m">Your phone is online, but this connection isn't getting through to us. <span id="n">Some mobile networks have trouble reaching the app right now: please try Wi-Fi or another network.</span> Your basket is saved on this phone. To order by phone, call <a href="tel:+260571403871">0571 403 871</a>.</p>
     <button type="button" onclick="location.reload()">Try again</button>
     <script>
       // Shown when the page couldn't be loaded. Only say "offline" when the
       // phone itself has no connection; otherwise the network can't reach us.
+      // Until 26 Dec 2026 (keep in step with NETWORK_NOTICE in lib/config.js):
+      // explain the mobile-network fault and when we expect it fixed.
+      if (new Date() <= new Date("2026-12-26T23:59:59+02:00")) {
+        document.getElementById("n").innerHTML = "Some mobile networks in Zambia currently can't connect to this app, even with a good signal. We're working with the networks and our hosting provider and aim to have it fixed by <b>Saturday 26 December</b>. Until then, please use <b>Wi-Fi</b>.";
+      }
       if (navigator.onLine === false) {
         document.getElementById("t").textContent = "You're offline";
         document.getElementById("m").innerHTML = 'Check your signal, then try again. Your basket is saved on this phone. To order by phone, call <a href="tel:+260571403871">0571 403 871</a>.';
