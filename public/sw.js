@@ -5,7 +5,7 @@
 // with the last copy kept, so a salesperson can reopen it with no signal.
 // Its data lives in localStorage; changes queue on the phone (lib/offline-queue.js).
 // Only static files (scripts, styles, product photos, icons) are cached.
-const VERSION = "fd-v2";
+const VERSION = "fd-v3"; // v3: new "can't reach us" page
 const PAGES = "fd-staff-pages";
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [OFFLINE_URL, "/freshdrip-logo.png", "/icons/icon-192.png"];
