@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b1a40">
-<title>freshDrip · Offline</title>
+<title>freshDRIP · Can't connect</title>
 <style>
   :root { color-scheme: light; }
   body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0b1a40; color: #e9eefb; font: 16px/1.5 "Segoe UI", system-ui, sans-serif; text-align: center; padding: 24px; box-sizing: border-box; }
@@ -18,9 +18,17 @@
 <body>
   <main>
     <img src="/freshdrip-logo.png" alt="freshDrip" width="120" height="94">
-    <h1>You're offline</h1>
-    <p>Check your signal, then try again. Your basket is saved on this phone. To order by phone, call <a href="tel:+260571403871">0571 403 871</a>.</p>
+    <h1 id="t">We can't reach freshDRIP</h1>
+    <p id="m">Your phone is online, but this connection isn't getting through to us. Some mobile networks have trouble reaching the app right now: please try Wi-Fi or another network. Your basket is saved on this phone. To order by phone, call <a href="tel:+260571403871">0571 403 871</a>.</p>
     <button type="button" onclick="location.reload()">Try again</button>
+    <script>
+      // Shown when the page couldn't be loaded. Only say "offline" when the
+      // phone itself has no connection; otherwise the network can't reach us.
+      if (navigator.onLine === false) {
+        document.getElementById("t").textContent = "You're offline";
+        document.getElementById("m").innerHTML = 'Check your signal, then try again. Your basket is saved on this phone. To order by phone, call <a href="tel:+260571403871">0571 403 871</a>.';
+      }
+    </script>
   </main>
 </body>
 </html>
