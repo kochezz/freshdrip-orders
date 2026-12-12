@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { isLast4, refMatches, walletRefProblem } from "@/lib/momo-ref";
 
 const K = (n) => `K${Number(n || 0).toLocaleString("en-ZM", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const fmt = (d) => (d ? new Date(d).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lusaka" }) : "");
@@ -21,8 +22,10 @@ function BigTick({ checked, onChange, children }) {
 export default function PickupClient({ code, order, lines, held, heldAt, mobileMoney }) {
   const [method, setMethod] = useState(order.payment === "mobile_money" ? "mobile" : "cash");
   const [tendered, setTendered] = useState("");
-  const [ref, setRef] = useState(order.momoRef || "");
-  const [payRef, setPayRef] = useState(order.momoRef || "");
+  // A customer's last-4 hint isn't the full ID: staff type that from the wallet.
+  const custRef = order.momoRef || "";
+  const [ref, setRef] = useState(isLast4(custRef) ? "" : custRef);
+  const [payRef, setPayRef] = useState(isLast4(custRef) ? "" : custRef);
   const [paidTick, setPaidTick] = useState(false);
   const [handTick, setHandTick] = useState(false);
   const [busy, setBusy] = useState("");
@@ -49,7 +52,7 @@ export default function PickupClient({ code, order, lines, held, heldAt, mobileM
   async function confirmPaid(e) {
     e.preventDefault();
     setPayErr("");
-    if (!payRef.trim()) return setPayErr(`Enter the ${mobileMoney.provider} transaction ID shown in the wallet.`);
+    if (walletRefProblem(payRef)) return setPayErr(walletRefProblem(payRef));
     if (!paidTick) return setPayErr("Tick the box to confirm the money is in the wallet.");
     setBusy("pay");
     try { await call("payment", { action: "confirm", confirmed: true, reference: payRef.trim() }); window.location.reload(); }
@@ -67,7 +70,7 @@ export default function PickupClient({ code, order, lines, held, heldAt, mobileM
     setErr("");
     if (!paid) {
       if (method === "cash" && tendered !== "" && Number(tendered) + 0.005 < order.total) return setErr(`Cash received is less than ${K(order.total)}.`);
-      if (method === "mobile" && !ref.trim()) return setErr(`Enter the ${mobileMoney.provider} transaction ID.`);
+      if (method === "mobile" && walletRefProblem(ref)) return setErr(walletRefProblem(ref));
     }
     if (!handTick) return setErr(paid ? "Tick the box to confirm the customer has the goods." : `Tick the box to confirm you received ${K(order.total)}.`);
     setBusy("collect");
@@ -158,13 +161,18 @@ export default function PickupClient({ code, order, lines, held, heldAt, mobileM
               <h2>Paid by {mobileMoney.provider}?</h2>
               <p className="muted" style={{ marginTop: 0 }}>
                 The customer chose to pay to {mobileMoney.number} ({mobileMoney.name}).
-                {order.momoRef ? <> They gave transaction ID <b>{order.momoRef}</b>.</> : " They haven't given a transaction ID yet."}{" "}
+                {custRef ? (isLast4(custRef)
+                  ? <> They gave the last 4 characters of the transaction ID: <b>{custRef.toUpperCase()}</b>.</>
+                  : <> They gave transaction ID <b>{custRef}</b>.</>) : " They haven't given a transaction ID yet."}{" "}
                 Open the wallet (the phone is kept at {mobileMoney.walletAt}) and find <b>{K(order.total)}</b> from this customer.
               </p>
               <label className="field">
-                <span>Transaction ID in the wallet</span>
+                <span>Full transaction ID in the wallet{isLast4(custRef) ? ` (ends in ${custRef.toUpperCase()})` : ""}</span>
                 <input value={payRef} onChange={(e) => setPayRef(e.target.value)} placeholder="e.g. MP261125.1432.A12345" autoCapitalize="characters" />
               </label>
+              {refMatches(payRef, custRef) === false && payRef.trim().length >= 4 && (
+                <p className="form-err">This ID doesn&apos;t end in {custRef.slice(-4).toUpperCase()}, the ending the customer gave. Check it&apos;s the right payment before you record it.</p>
+              )}
               <BigTick checked={paidTick} onChange={setPaidTick}>
                 I checked the {mobileMoney.provider} wallet: <b>{K(order.total)}</b> has arrived{payRef ? ` (ref ${payRef})` : ""}.
               </BigTick>
@@ -197,7 +205,7 @@ export default function PickupClient({ code, order, lines, held, heldAt, mobileM
                 )}
                 {method === "mobile" && (
                   <label className="field">
-                    <span>{mobileMoney.provider} transaction ID</span>
+                    <span>Full {mobileMoney.provider} transaction ID{isLast4(custRef) ? ` (ends in ${custRef.toUpperCase()})` : ""}</span>
                     <input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="From the wallet" autoCapitalize="characters" />
                   </label>
                 )}

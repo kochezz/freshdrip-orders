@@ -347,8 +347,8 @@ export default function ShopClient({ accountId, catalogue, families, pickupPoint
                     Send <b>{K(basket.subtotal)}</b> to <b>{mobileMoney.number}</b>. Check the name shows as <b>{mobileMoney.name}</b> ({mobileMoney.owner}) before you confirm.
                     Use your order number as the reference; you'll see it after you place the order.
                     <label className="field" style={{ marginTop: 10 }}>
-                      <span>Transaction ID <i>(optional now, you can add it later)</i></span>
-                      <input value={form.momoReference} onChange={set("momoReference")} maxLength={40} placeholder="From the Airtel Money SMS" />
+                      <span>Transaction ID: the last 4 characters are enough <i>(optional now, you can add it later)</i></span>
+                      <input value={form.momoReference} onChange={set("momoReference")} maxLength={40} placeholder="e.g. 4821, from the Airtel Money SMS" autoCapitalize="characters" />
                     </label>
                   </div>
                 )}
