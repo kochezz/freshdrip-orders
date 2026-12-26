@@ -198,19 +198,22 @@ export default function SignIn({ families, pickupPoints, businessTypes }) {
             {busy ? "Signing in…" : "Sign in"}
           </button>
           {!forgot && (
-            <button type="button" className="back" onClick={forgotPin} disabled={busy}>Forgot your PIN?</button>
+            <>
+              <button type="button" className="btn ghost block" style={{ marginTop: 10 }} onClick={forgotPin} disabled={busy}>Forgot your PIN? Reset it</button>
+              <p className="sub" style={{ marginTop: 6, fontSize: ".85rem", textAlign: "center" }}>You keep the same phone number. Only the PIN changes.</p>
+            </>
           )}
           {forgot?.via === "email" && (
             <p className="note" role="status" style={{ marginTop: 14 }}>
-              We&apos;ve emailed a reset link to <b>{forgot.to}</b>. It works once, for {forgot.minutes} minutes. Check your spam folder if it isn&apos;t there in a minute.
+              We&apos;ve emailed a reset link to <b>{forgot.to}</b>. Open it, choose a new PIN, and you&apos;ll sign in with the same number, {phone}. The link works once, for {forgot.minutes} minutes; check your spam folder if it isn&apos;t there in a minute.
             </p>
           )}
           {forgot?.via === "staff" && (
             <p className="note" role="status" style={{ marginTop: 14 }}>
-              We&apos;ve asked our team to reset your PIN. They&apos;ll call you on {phone} to check it&apos;s you, then you can choose a new PIN here. In a hurry? Call <a href="tel:+260571403871">0571 403 871</a>.
+              We&apos;ve asked our team to reset your PIN. They&apos;ll call you on {phone} to check it&apos;s you. Then come back here, enter the same number and choose a new PIN. In a hurry? Call <a href="tel:+260571403871">0571 403 871</a>.
             </p>
           )}
-          <button type="button" className="back" onClick={back("phone")}>← Use a different number</button>
+          <button type="button" className="back" onClick={back("phone")}>← Typed the wrong number? Change it</button>
         </form>
       )}
 
@@ -227,7 +230,7 @@ export default function SignIn({ families, pickupPoints, businessTypes }) {
             {busy ? "Setting up…" : "Set PIN and continue"}
           </button>
           <p className="sub" style={{ marginTop: 12, fontSize: ".82rem" }}>Not {business}? Call us on 0571 403 871.</p>
-          <button type="button" className="back" onClick={back("phone")}>← Use a different number</button>
+          <button type="button" className="back" onClick={back("phone")}>← Typed the wrong number? Change it</button>
         </form>
       )}
 
@@ -246,7 +249,7 @@ export default function SignIn({ families, pickupPoints, businessTypes }) {
               <span>Open a business account with us: shops, offices, hotels, resellers. Delivery available on wholesale orders.</span>
             </button>
           </div>
-          <button type="button" className="back" onClick={back("phone")}>← Use a different number</button>
+          <button type="button" className="back" onClick={back("phone")}>← Typed the wrong number? Change it</button>
         </div>
       )}
 
