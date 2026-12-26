@@ -1,33 +1,33 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { NETWORK_NOTICE } from "@/lib/config";
+import { PORTAL_HOME } from "@/lib/config";
 
-// Tells people why the app may not load on mobile data and asks them to use
-// Wi-Fi until the date in NETWORK_NOTICE. Hidden after that date, or once the
-// person closes it (remembered on this phone only).
-const KEY = `fd-network-notice-${NETWORK_NOTICE.until}`;
+// On the old address (*.vercel.app), which some Zambian mobile networks can't
+// reach, tell people the portal has moved and link to the same page on the
+// new address. Hidden everywhere else, or once closed (remembered on this
+// phone only).
+const KEY = "fd-moved-notice";
 
 export default function NetworkNotice() {
-  const [show, setShow] = useState(false);
+  const [link, setLink] = useState(null);
   useEffect(() => {
-    const ends = new Date(`${NETWORK_NOTICE.until}T23:59:59+02:00`);
     let closed = false;
     try { closed = localStorage.getItem(KEY) === "1"; } catch {}
-    setShow(new Date() <= ends && !closed);
+    const { hostname, pathname, search } = window.location;
+    if (!closed && hostname.endsWith(".vercel.app")) setLink(`${PORTAL_HOME.url}${pathname}${search}`);
   }, []);
-  if (!show) return null;
+  if (!link) return null;
   const close = () => {
     try { localStorage.setItem(KEY, "1"); } catch {}
-    setShow(false);
+    setLink(null);
   };
   return (
     <div className="banner net-notice" role="status">
       <div className="wrap">
         <p>
-          <b>Trouble on mobile data?</b> Some mobile networks in Zambia currently can&apos;t connect to this app, even with a good signal.
-          We&apos;re working with the networks and our hosting provider and aim to have it fixed by <b>{NETWORK_NOTICE.untilLabel}</b>.
-          Until then, please use <b>Wi-Fi</b>, or order by phone on <a href="tel:+260571403871">0571 403 871</a>.
+          <b>We&apos;ve moved.</b> freshDRIP ordering is now at <a href={link}><b>{PORTAL_HOME.host}</b></a>, which also works on mobile data.
+          Please use the new address and update your bookmark. You&apos;ll need to sign in again there.
         </p>
         <button type="button" onClick={close} aria-label="Close this notice">×</button>
       </div>
