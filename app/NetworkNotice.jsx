@@ -15,7 +15,7 @@ export default function NetworkNotice() {
     let closed = false;
     try { closed = localStorage.getItem(KEY) === "1"; } catch {}
     const { hostname, pathname, search } = window.location;
-    if (!closed && hostname.endsWith(".vercel.app")) setLink(`${PORTAL_HOME.url}${pathname}${search}`);
+    if (!closed && hostname.endsWith(".vercel.app") && pathname !== "/moved") setLink(`${PORTAL_HOME.url}${pathname}${search}`);
   }, []);
   if (!link) return null;
   const close = () => {
