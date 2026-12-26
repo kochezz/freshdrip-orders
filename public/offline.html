@@ -24,10 +24,13 @@
     <script>
       // Shown when the page couldn't be loaded. Only say "offline" when the
       // phone itself has no connection; otherwise the network can't reach us.
-      // Until 26 Dec 2026 (keep in step with NETWORK_NOTICE in lib/config.js):
-      // explain the mobile-network fault and when we expect it fixed.
-      if (new Date() <= new Date("2026-12-26T23:59:59+02:00")) {
-        document.getElementById("n").innerHTML = "Some mobile networks in Zambia currently can't connect to this app, even with a good signal. We're working with the networks and our hosting provider and aim to have it fixed by <b>Saturday 26 December</b>. Until then, please use <b>Wi-Fi</b>.";
+      // On the old address (*.vercel.app), which some mobile networks can't
+      // reach, send people to the new one (PORTAL_HOME in lib/config.js).
+      if (location.hostname.endsWith(".vercel.app")) {
+        document.getElementById("t").textContent = "We've moved";
+        document.getElementById("n").innerHTML = 'This old address doesn\'t work on some mobile networks. freshDRIP ordering is now at <a href="https://orders.vilag.io"><b>orders.vilag.io</b></a>, which does. Open it there and sign in again.';
+      } else {
+        document.getElementById("n").textContent = "Please try again, or switch to Wi-Fi or another network.";
       }
       if (navigator.onLine === false) {
         document.getElementById("t").textContent = "You're offline";
