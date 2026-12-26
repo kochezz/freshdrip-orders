@@ -477,3 +477,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .net-notice p { margin: 0; flex: 1; line-height: 1.45; }
 .net-notice a { color: #6e400a; font-weight: 600; }
 .net-notice button { flex: none; width: 44px; height: 44px; margin: -10px -8px -10px 0; border: 0; background: none; color: #6e400a; font-size: 1.5rem; line-height: 1; cursor: pointer; }
+
+/* Short confirmation under a form (e.g. "We've emailed a reset link") */
+.note { margin: 14px 0 0; padding: 10px 12px; border-radius: 8px; background: #e8f4fb; color: #0b1a40; font-size: .9rem; line-height: 1.45; }

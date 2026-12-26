@@ -13,6 +13,7 @@ export default function SignIn({ families, pickupPoints, businessTypes }) {
   const [business, setBusiness] = useState("");
   const [existing, setExisting] = useState({ business: "", contact: null });
   const [reset, setReset] = useState(false);
+  const [forgot, setForgot] = useState(null); // result of "Forgot your PIN?"
   const [f, setF] = useState({ pin: "", pinConfirm: "", contactName: "", email: "", tradingName: "", businessType: "", town: "", address: "", tpin: "", monthlyPacks: "" });
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
@@ -69,6 +70,11 @@ export default function SignIn({ families, pickupPoints, businessTypes }) {
     if (f.pin.length !== 4) return setErrors({ pin: "Enter your 4-digit PIN." });
     const data = await post("/api/auth/login", { phone, pin: f.pin });
     if (data) window.location.href = "/shop";
+  }
+
+  async function forgotPin() {
+    const data = await post("/api/auth/forgot", { phone });
+    if (data) setForgot(data);
   }
 
   async function claim(e) {
@@ -128,6 +134,7 @@ export default function SignIn({ families, pickupPoints, businessTypes }) {
 
   const back = (to) => () => {
     setErrors({});
+    setForgot(null);
     setF((x) => ({ ...x, pin: "", pinConfirm: "" }));
     setStep(to);
   };
@@ -190,9 +197,19 @@ export default function SignIn({ families, pickupPoints, businessTypes }) {
           <button className="btn block" style={{ marginTop: 16 }} disabled={busy}>
             {busy ? "Signing in…" : "Sign in"}
           </button>
-          <p className="sub" style={{ marginTop: 14, fontSize: ".85rem" }}>
-            Forgotten your PIN? Call us on <a href="tel:+260571403871">0571 403 871</a> and we will reset it.
-          </p>
+          {!forgot && (
+            <button type="button" className="back" onClick={forgotPin} disabled={busy}>Forgot your PIN?</button>
+          )}
+          {forgot?.via === "email" && (
+            <p className="note" role="status" style={{ marginTop: 14 }}>
+              We&apos;ve emailed a reset link to <b>{forgot.to}</b>. It works once, for {forgot.minutes} minutes. Check your spam folder if it isn&apos;t there in a minute.
+            </p>
+          )}
+          {forgot?.via === "staff" && (
+            <p className="note" role="status" style={{ marginTop: 14 }}>
+              We&apos;ve asked our team to reset your PIN. They&apos;ll call you on {phone} to check it&apos;s you, then you can choose a new PIN here. In a hurry? Call <a href="tel:+260571403871">0571 403 871</a>.
+            </p>
+          )}
           <button type="button" className="back" onClick={back("phone")}>← Use a different number</button>
         </form>
       )}
